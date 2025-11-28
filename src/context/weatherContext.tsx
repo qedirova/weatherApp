@@ -1,53 +1,66 @@
-import { createContext, useState, useEffect, type ReactNode } from "react";
-
-interface WeatherData {
-  temp: number;
-  city: string;
-  description: string;
-}
+import {
+  createContext,
+  useState,
+  useEffect,
+  type ReactNode,
+  useContext,
+} from "react";
+import axios from "axios";
+import { type WeatherData } from "../types/weather";
 
 interface WeatherContextType {
   weather: WeatherData | null;
   loading: boolean;
+  error: string | null;
+  getWeather: () => Promise<WeatherData>;
 }
 
-export const WeatherContext = createContext<WeatherContextType>({
-  weather: null,
-  loading: true,
-});
+export const weatherContext = createContext<WeatherContextType | undefined>(
+  undefined
+);
 
 export function WeatherProvider({ children }: { children: ReactNode }) {
   const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function fetchWeather() {
-      try {
-        const res = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?q=London&appid=${
-            import.meta.env.VITE_API_KEY
-          }&units=metric`
-        );
-        const data = await res.json();
+  const API_KEY = import.meta.env.VITE_WEATHER_API_KEY;
+  const BASE_URL = import.meta.env.VITE_WEATHER_BASE_URL;
 
-        setWeather({
-          temp: data.main.temp,
-          city: data.name,
-          description: data.weather[0].description,
-        });
-      } catch (err) {
-        console.error("Weather fetch failed:", err);
-      } finally {
-        setLoading(false);
-      }
+  async function getWeather() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await axios.get(
+        `${BASE_URL}/weather?q=dubai&appid=${API_KEY}&units=metric `
+      );
+
+      setWeather(res.data);
+      console.log(res.data);
+      return res.data;
+    } catch (error) {
+      console.log(error);
+      setError("Something went wrong!");
+      setWeather(null);
+    } finally {
+      setLoading(false);
     }
-
-    fetchWeather();
-  }, []);
+  }
 
   return (
-    <WeatherContext.Provider value={{ weather, loading }}>
+    <weatherContext.Provider value={{ weather, loading, error, getWeather }}>
       {children}
-    </WeatherContext.Provider>
+    </weatherContext.Provider>
   );
 }
+
+export const useWeather = () => {
+  const context = useContext(weatherContext);
+
+  if (!context) {
+    throw new Error("useWeather must be used inside WeatherProvider");
+  }
+
+  return context;
+};

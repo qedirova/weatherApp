@@ -1,12 +1,33 @@
+import { useContext, useState, type FormEvent } from "react";
 import { IoIosSearch } from "react-icons/io";
+import { useWeather, weatherContext } from "../context/weatherContext";
 
 export default function Sidebar() {
+  const [title, setTitle] = useState("");
+
+  const { weather, loading, error, getWeather } = useWeather();
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    try {
+      await getWeather();
+    } catch (e) {
+      console.log(e);
+    }
+  }
+
   return (
     <div className="sm:absolute sm:right-0 bg-white/10 min-h-screen sm:h-screen w-full mt-20 sm:mt-0 sm:w-[45%] sm:top-0 backdrop-blur-lg rounded-bl-xl rounded-tl-xl p-4 text-gray-300">
-      <form className=" relative mx-auto flex justify-center items-center py-10 max-w-90 ">
+      <form
+        onSubmit={handleSubmit}
+        className=" relative mx-auto flex justify-center items-center py-10 max-w-90 "
+      >
         <input
           type="text"
           placeholder="Search..."
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
           className="bg-gray-300 text-slate-800 outline-none rounded-xl w-full py-2 pl-3 pr-10 "
         />
         <button className="absolute right-2">
