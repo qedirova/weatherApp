@@ -1,20 +1,41 @@
-import { useContext, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { IoIosSearch } from "react-icons/io";
-import { useWeather, weatherContext } from "../context/weatherContext";
+import { useWeather } from "../context/weatherContext";
+import { BeatLoader } from "react-spinners";
+import { notifyError, notifySuccess } from "../utils/notifications";
 
 export default function Sidebar() {
   const [title, setTitle] = useState("");
 
-  const { weather, loading, error, getWeather } = useWeather();
+  const { weather, loading, getWeather } = useWeather();
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     try {
-      await getWeather();
+      if (!title) {
+        return alert("Please enter a city");
+      }
+
+      const data = await getWeather(title);
+
+      if (data) {
+        notifySuccess("We found your city!");
+      } else {
+        notifyError("City not found!");
+      }
+      setTitle("");
     } catch (e) {
       console.log(e);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="fixed inset-0 bg-white/70 flex items-center justify-center">
+        <BeatLoader color="#fff" />
+      </div>
+    );
   }
 
   return (
@@ -44,19 +65,21 @@ export default function Sidebar() {
           <div className="flex justify-between items-center">
             <span className="font-medium ">Feels like</span>
             <span className="flex items-center font-semibold gap-0.5">
-              14°C
+              {weather && `${Math.round(Number(weather?.main.feels_like))}°C`}
             </span>
           </div>
 
           <div className="flex justify-between items-center">
             <span className="font-medium ">Humidity</span>
-            <span className="flex items-center font-semibold gap-0.5">94%</span>
+            <span className="flex items-center font-semibold gap-0.5">
+              {weather && `${weather?.main.humidity}%`}
+            </span>
           </div>
 
           <div className="flex justify-between items-center">
             <span className="font-medium ">Pressure</span>
             <span className="flex items-center font-semibold gap-0.5">
-              1026
+              {weather?.main.pressure}
             </span>
           </div>
         </div>
@@ -65,20 +88,22 @@ export default function Sidebar() {
         <div className="flex gap-3 flex-col">
           <div className="flex justify-between items-center">
             <span className="font-medium ">Country</span>
-            <span className="flex items-center font-semibold gap-0.5">AZ</span>
+            <span className="flex items-center font-semibold gap-0.5">
+              {weather?.sys.country}
+            </span>
           </div>
 
           <div className="flex justify-between items-center">
             <span className="font-medium ">Weather</span>
             <span className="flex items-center font-semibold gap-0.5">
-              Clouds
+              {weather?.weather[0].main}
             </span>
           </div>
 
           <div className="flex justify-between items-center">
             <span className="font-medium ">Description</span>
             <span className="flex items-center font-semibold gap-0.5">
-              scattered clouds
+              {weather?.weather[0].description}
             </span>
           </div>
         </div>
@@ -88,7 +113,7 @@ export default function Sidebar() {
           <div className="flex justify-between items-center">
             <span className="font-medium ">Wind</span>
             <span className="flex items-center font-semibold gap-0.5">
-              1 m/s
+              {weather && `${weather?.wind.speed}m/s`}
             </span>
           </div>
         </div>
@@ -98,14 +123,14 @@ export default function Sidebar() {
           <div className="flex justify-between items-center">
             <span className="font-medium ">Max temperature</span>
             <span className="flex items-center font-semibold gap-0.5">
-              14 °C
+              {weather && `${Math.round(Number(weather?.main.temp_max))}°C`}
             </span>
           </div>
 
           <div className="flex justify-between items-center">
             <span className="font-medium ">Min temperature</span>
             <span className="flex items-center font-semibold gap-0.5">
-              14 °C
+              {weather && `${Math.round(Number(weather?.main.temp_min))}°C`}
             </span>
           </div>
         </div>
